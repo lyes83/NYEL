@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Teórico B</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#0b4f8a">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f4f6f8,#12171c);--card:light-dark(#fff,#1c242c);--ink:light-dark(#17212b,#eef2f5);--mut:light-dark(#566472,#9fadb9);--line:light-dark(#d3dbe2,#36424d);--a:light-dark(#0b4f8a,#7dbbf0);--on:light-dark(#fff,#0d1b28);--ok:light-dark(#17703f,#6fd39b);--bad:light-dark(#b3261e,#ff9a92)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 system-ui,sans-serif}
+main{max-width:680px;margin:auto;padding:24px 16px 48px}
+h1{font-size:28px;line-height:1.2;margin:0 0 8px}h2{font-size:21px;line-height:1.35;margin:16px 0}
+p{margin:0 0 16px}.mut{color:var(--mut);font-size:15px}
+button{font:inherit;color:inherit;cursor:pointer;min-height:48px;border-radius:10px;border:1px solid var(--line);background:var(--card);padding:10px 16px}
+button:focus-visible{outline:3px solid var(--a);outline-offset:2px}button:disabled{cursor:default}button:disabled.nav{opacity:.45}
+.pri{background:var(--a);color:var(--on);border-color:var(--a);font-weight:600}
+.col{display:grid;gap:10px}.row{display:flex;gap:10px;justify-content:space-between;align-items:center;margin-top:20px}
+.op{text-align:left;width:100%}.op.sel{border:2px solid var(--a)}.op.ok{border:2px solid var(--ok);color:var(--ok)}.op.bad{border:2px solid var(--bad);color:var(--bad)}
+.map{display:flex;flex-wrap:wrap;gap:6px;margin-top:20px}.map button{min-height:40px;width:40px;padding:0;font-size:14px}.map .r{background:var(--a);color:var(--on)}.map .c{outline:2px solid var(--ink)}
+img{max-width:100%;max-height:260px;display:block;margin:auto;border-radius:10px}
+.q{border-top:1px solid var(--line);padding:8px 0 16px}.time{font-variant-numeric:tabular-nums;font-weight:600}
+</style>
+</head>
+<body><main id="m"></main>
+<script>
+const EX={n:30,fallos:3,min:30},K='teoricoB-v1',m=document.getElementById('m');
+let P=[],S=null,tick;
+let D={fallos:[],hist:[]};try{D={...D,...JSON.parse(localStorage[K]||'{}')}}catch{}
+const save=()=>{try{localStorage[K]=JSON.stringify(D)}catch{}};
+// El texto de las preguntas siempre entra como textContent, nunca como HTML
+function el(t,a={},...c){const e=document.createElement(t);for(const k in a)k in e?e[k]=a[k]:e.setAttribute(k,a[k]);e.append(...c.filter(x=>x!=null&&x!==false));return e}
+const btn=(t,f,c='')=>el('button',{className:c,onclick:f},t);
+const show=(...x)=>{m.replaceChildren(...x.filter(Boolean));scrollTo(0,0)};
+const mix=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
+const mark=(q,ok)=>{const s=new Set(D.fallos);ok?s.delete(q.id):s.add(q.id);D.fallos=[...s];save()};
+
+function home(){
+  clearInterval(tick);S=null;
+  const malas=P.filter(q=>D.fallos.includes(q.id)),ej=P.filter(q=>q.origen==='ejemplo').length,u=D.hist.at(-1),n=Math.min(EX.n,P.length);
+  show(el('h1',{},'Teórico del permiso B'),
+    el('p',{className:'mut'},`${P.length} preguntas disponibles`+(ej?`, ${ej} de ejemplo (no oficiales)`:'')+'.'),
+    el('div',{className:'col'},
+      btn(`Simulacro: ${n} preguntas, ${EX.min} minutos`,()=>start(P,true),'pri'),
+      btn('Practicar con corrección al momento',()=>start(P,false)),
+      malas.length&&btn(`Repasar mis fallos (${malas.length})`,()=>start(malas,false))),
+    u&&el('p',{className:'mut',style:'margin-top:20px'},`Último simulacro: ${u.fallos} fallos de ${u.n}. Simulacros hechos: ${D.hist.length}.`),
+    el('h2',{},'Por temas'),
+    el('div',{className:'col'},...[...new Set(P.map(q=>q.tema))].sort().map(t=>{const l=P.filter(q=>q.tema===t);return btn(`${t} (${l.length})`,()=>start(l,false),'op')})));
+}
+function start(l,ex){
+  S={qs:mix(l).slice(0,EX.n),r:[],i:0,ex,end:Date.now()+EX.min*6e4};
+  clearInterval(tick);
+  if(ex)tick=setInterval(()=>{if(Date.now()>=S.end)return fin();const t=document.getElementById('t');if(t)t.textContent=left()},500);
+  draw();
+}
+function left(){const s=Math.max(0,Math.ceil((S.end-Date.now())/1000));return `${s/60|0}:${String(s%60).padStart(2,'0')}`}
+function draw(){
+  const q=S.qs[S.i],r=S.r[S.i],done=!S.ex&&r!=null,last=S.i===S.qs.length-1;
+  show(el('div',{className:'row',style:'margin:0'},btn('Salir',()=>{if(!S.ex||confirm('¿Salir del simulacro? Se perderán las respuestas.'))home()}),
+      el('span',{},`${S.i+1} de ${S.qs.length}`),S.ex&&el('span',{id:'t',className:'time'},left())),
+    el('h2',{},q.texto),q.imagen&&el('img',{src:q.imagen,alt:'Imagen de la pregunta',style:'margin-bottom:16px'}),
+    el('div',{className:'col'},...q.opciones.map((o,i)=>el('button',{className:'op '+(done?(i===q.correcta?'ok':i===r?'bad':''):i===r?'sel':''),disabled:done,
+      onclick(){S.r[S.i]=i;if(!S.ex)mark(q,i===q.correcta);draw()}},`${'ABCD'[i]}. ${o}`))),
+    done&&el('p',{role:'status',style:'margin-top:16px'},(r===q.correcta?'Correcta. ':`La correcta es la ${'ABCD'[q.correcta]}. `)+(q.explicacion||'')),
+    el('div',{className:'row'},el('button',{className:'nav',disabled:!S.i,onclick(){S.i--;draw()}},'Anterior'),
+      last?btn(S.ex?'Entregar':'Terminar',()=>{const v=S.qs.filter((_,i)=>S.r[i]==null).length;if(!S.ex||!v||confirm(`Quedan ${v} sin contestar y contarán como fallo. ¿Entregar?`))fin()},'pri'):btn('Siguiente',()=>{S.i++;draw()},'pri')),
+    S.ex&&el('div',{className:'map'},...S.qs.map((_,i)=>el('button',{className:(S.r[i]!=null?'r ':'')+(i===S.i?'c':''),'aria-label':`Ir a la pregunta ${i+1}`,onclick(){S.i=i;draw()}},i+1))));
+}
+function fin(){
+  clearInterval(tick);
+  const idx=S.qs.map((_,i)=>i).filter(i=>S.ex||S.r[i]!=null),mal=idx.filter(i=>S.r[i]!==S.qs[i].correcta),full=S.qs.length===EX.n;
+  if(S.ex){idx.forEach(i=>mark(S.qs[i],!mal.includes(i)));D.hist.push({t:Date.now(),n:idx.length,fallos:mal.length});save()}
+  show(el('h1',{},S.ex&&full?(mal.length<=EX.fallos?'Aprobado':'Suspenso'):'Resultado'),
+    el('p',{},`${idx.length-mal.length} aciertos y ${mal.length} fallos.`+(S.ex&&full?` Se aprueba con ${EX.fallos} fallos como máximo.`:'')),
+    el('div',{className:'col'},btn('Volver al inicio',home,'pri')),
+    mal.length&&el('h2',{},'Lo que has fallado'),
+    ...mal.map(i=>{const q=S.qs[i];return el('div',{className:'q'},el('p',{},q.texto),q.imagen&&el('img',{src:q.imagen,alt:'Imagen de la pregunta'}),
+      el('div',{style:'color:var(--bad)'},'Tu respuesta: '+(S.r[i]==null?'sin contestar':q.opciones[S.r[i]])),el('div',{style:'color:var(--ok)'},'Correcta: '+q.opciones[q.correcta]))}));
+}
+fetch('preguntas.json').then(r=>{if(!r.ok)throw 0;return r.json()}).then(j=>{P=j;home()}).catch(()=>show(el('h1',{},'No se han podido cargar las preguntas'),el('p',{},'Comprueba la conexión y recarga la página.')));
+if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
+</script></body></html>
